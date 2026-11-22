@@ -450,6 +450,27 @@ return {
 				"gain Ascension Power, increasing Chips and Mult",
 				"(e.x. a 7-card Straight for 2 Ascension Power)"
 			}
-		}
+		},
+		v_text = {
+			--Locs for normally unsupported vanilla/smods starting_params in challenges
+			ch_m_reroll_cost = {"Rerolls cost {C:attention}$#1#"}, --This is defined in challenge base_modifiers in vanilla but has no loc for some reason?
+			ch_m_ante_scaling = {"{C:red}X#1#{} blind size"},
+			ch_m_play_limit = {"Play up to {C:attention}#1#{} cards"},
+			ch_m_discard_limit = {"Discard up to {C:attention}#1#{} cards"},
+			ch_m_no_faces = {"No face cards"},
+			ch_m_erratic_suits_and_ranks = {"Randomized deck"},
+			ch_m_boosters_in_shop = {"{C:attention}#1#{} Boosters in shop"},
+			ch_m_vouchers_in_shop = {"{C:attention}#1#{} Vouchers in shop"},
+			--Locs for normally unsupported vanilla/smods modifiers in challenges
+			ch_c_money_per_hand = {"Earn {C:money}$#1#{} per remaining hand at end of round"},
+			ch_c_money_per_discard = {"Earn {C:money}$#1#{} per remaining discard at end of round"},
+			ch_c_booster_ante_scaling = {"Boosters cost {C:money}$1{} more per ante"},
+			ch_c_booster_choice_mod = {"{C:attention}#1#{} extra choice in Booster Packs"},
+			ch_c_booster_size_mod = {"{C:attention}#1#{} extra card in Booster Packs"},
+			ch_c_scaling = {"Required score scales {C:attention}faster{} for each Ante {C:inactive}({C:attention}#1#{C:inactive} time(s))"},
+			ch_c_enable_eternals_in_shop = {"Shop can have {C:attention}Eternal{} Jokers"},
+			ch_c_enable_perishables_in_shop = {"Shop can have {C:attention}Perishable{} Jokers"},
+			ch_c_enable_rentals_in_shop = {"Shop can have {C:attention}Rental{} Jokers"},
+		},
     }
 }

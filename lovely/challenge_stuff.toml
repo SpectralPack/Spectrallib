@@ -1,0 +1,13 @@
+[manifest]
+version = "1.0.0"
+dump_lua = true
+priority = -1
+
+# allow modifying starting_params not normally set in local base_modifiers with challenge rules.modifiers (given they have localization)
+[[patches]]
+[patches.pattern]
+target = "functions/UI_definitions.lua"
+pattern = "base_modifiers[v.id] = {value = v.value, order = base_modifiers[v.id] and base_modifiers[v.id].order or bonus_mods, custom = true, old_val = base_modifiers[v.id].value}"
+position = "before"
+payload = "base_modifiers[v.id] = base_modifiers[v.id] or { value = starting_params[v.id] or true }"
+match_indent = true
