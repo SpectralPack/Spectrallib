@@ -338,3 +338,20 @@ function Spectrallib.sanity_check(val, is_big)
 
 	return val
 end
+
+---Additively multiply a given `card`'s values. Stacks additively with instances using the same `source`, different sources stack together multiplicatively
+---@param card table|Card
+---@param value number
+---@param source any
+function Spectrallib.additive_values(card, value, source)
+	card.ability.additive_values[source] = card.ability.additive_values[source] or 1
+	Spectrallib.manipulate(card, {
+		type = "X",
+		value = 1/card.ability.additive_values[source],
+	})
+	card.ability.additive_values[source] = card.ability.additive_values[source] + value
+	Spectrallib.manipulate(card, {
+		type = "X",
+		value = card.ability.additive_values[source],
+	})
+end
