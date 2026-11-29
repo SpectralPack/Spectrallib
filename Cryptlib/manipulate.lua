@@ -8,7 +8,7 @@ Spectrallib.misprintize_value_blacklist = Spectrallib.list_to_keys({
 	"perish_tally", "id", "suit_nominal", "base_nominal", "face_nominal",
 	"qty", "h_x_chips", "d_size", "h_size", "selected_d6_face",
 	"cry_hook_id", "colour", "suit_nominal_original", "times_played",
-	"extra_slots_used", "card_limit", "extra_value",
+	"extra_slots_used", "card_limit", "extra_value", "additive_values",
 }, false)
 
 Spectrallib.misprintize_bignum_blacklist = Spectrallib.list_to_keys({
