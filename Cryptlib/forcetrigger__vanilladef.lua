@@ -234,7 +234,6 @@ Spectrallib.vanilla_forcetrigger_results = {
     ["Card Sharp"] = simple_return("xmult", "extra", "Xmult"),
     ["Red Card"]   = simple_return("mult", "mult"),
     ["Madness"] = function (card, context)
-        card.ability.x_mult = card.ability.x_mult + card.ability.extra
         local destructable_jokers = {}
         for joker in Spectrallib.iter.areacards(G.jokers) do
             if
