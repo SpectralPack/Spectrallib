@@ -66,7 +66,8 @@ unap["Reroll Glut"] = unap["Reroll Surplus"]
 unap["Crystal Ball"] = function(card, center_table)
     G.E_MANAGER:add_event(Event({
         func = function()
-            G.consumeables.config.card_limit = G.consumeables.config.card_limit - center_table.extra
+            print(center_table)
+            G.consumeables.config.card_limit = G.consumeables.config.card_limit - 1
             return true
         end,
     }))
