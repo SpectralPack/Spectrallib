@@ -560,7 +560,9 @@ end
 ---Returns the colour to use in text or message colours for a given card's type.<br>
 ---By default, this is used for the number in the multiuse text and popup for multiuse ticking down.<br>
 ---Can be hooked if a card type's text/message colour should be different from its badge/type colour
----@param card Card
+---Must provide a `card` OR `_c`, both is not needed
+---@param card Card? `Card` object
+---@param _c table? card prototype object
 ---@return [number, number, number, number]
 function Spectrallib.get_text_colour(card, _c)
     local set = card and card.ability.set or _c.set
