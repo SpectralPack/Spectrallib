@@ -54,6 +54,27 @@ local function add_consumable(set, key_append)
     end
 end
 
+--For vanilla seal spectrals
+local function seal_card(card)
+    local conv_card = Spectrallib.get_highlighted_cards({
+        source = card,
+        areas = G.hand,
+        min = card.ability.consumeable.min_highlighted,
+        max = card.ability.consumeable.max_highlighted,
+    })[1]
+    if conv_card then
+        conv_card:set_seal(card.ability.extra)
+    end
+end
+--For Grim and such
+local function random_destroy()
+    local target = pseudorandom_element(G.hand.cards, pseudoseed("random_destroy"), { in_pool = function (v, args)
+        return not SMODS.is_eternal(v)
+    end })
+    SMODS.destroy_cards(target)
+    return target
+end
+
 -----------------
 -- DEFINITIONS --
 -----------------
@@ -558,4 +579,543 @@ Spectrallib.vanilla_forcetrigger_results = {
         end
     end
     --#endregion
+}
+
+---These are generally rewritten to be more like joker calcs
+---@type { [string]: fun(card: Card): table|nil }
+Spectrallib.vanilla_force_use = {
+    ["The Fool"] = function (card)
+        if G.GAME.last_tarot_planet == "c_fool" then
+            return
+        end
+
+        if #G.consumeables.cards + G.GAME.consumeable_buffer < G.consumeables.config.card_limit then
+            G.GAME.consumeable_buffer = G.GAME.consumeable_buffer + 1
+            local card_type = G.P_CENTERS[G.GAME.last_tarot_planet].set
+            Spectrallib.event(function ()
+                SMODS.add_card({
+                    key = G.GAME.last_tarot_planet,
+                    set = "Tarot_Planet",
+                    key_append = "fool",
+                    area = G.consumeables,
+                })
+                G.GAME.consumeable_buffer = 0
+                return true
+            end)
+            SMODS.calculate_effect({
+                message = localize("k_plus_"..card_type:lower()),
+                colour = Spectrallib.get_text_colour(nil, G.P_CENTERS[G.GAME.last_tarot_planet])
+            }, card)
+        end
+    end,
+    ["The High Priestess"] = function (card)
+        local planets_to_create = math.min(card.ability.consumeable.planets, G.consumeables.config.card_limit - (#G.consumeables.cards + G.GAME.consumeable_buffer))
+        if planets_to_create > 0 then
+            G.GAME.consumeable_buffer = G.GAME.consumeable_buffer + planets_to_create
+            Spectrallib.event(function ()
+                for _ = 1, planets_to_create do
+                    SMODS.add_card{
+                        set = "Planet",
+                        key_append = "pri",
+                        area = G.consumeables,
+                    }
+                    G.GAME.consumeable_buffer = 0
+                end
+                return true
+            end)
+            SMODS.calculate_effect({
+                message = localize("k_plus_planet"), --Inaccurate but riff-raff also says +1 joker
+                colour = G.C.SECONDARY_SET.Planet,
+            }, card)
+        end
+    end,
+    ["The Emperor"] = function (card)
+        local tarots_to_create = math.min(card.ability.consumeable.tarots, G.consumeables.config.card_limit - (#G.consumeables.cards + G.GAME.consumeable_buffer))
+        if tarots_to_create > 0 then
+            G.GAME.consumeable_buffer = G.GAME.consumeable_buffer + tarots_to_create
+            Spectrallib.event(function ()
+                for _ = 1, tarots_to_create do
+                    SMODS.add_card{
+                        set = "Tarot",
+                        key_append = "emp",
+                        area = G.consumeables,
+                    }
+                    G.GAME.consumeable_buffer = 0
+                end
+                return true
+            end)
+            SMODS.calculate_effect({
+                message = localize("k_plus_tarot"), --Inaccurate but riff-raff also says +1 joker
+                colour = G.C.SECONDARY_SET.Tarot,
+            }, card)
+        end
+    end,
+    ["The Hermit"] = function (card)
+        local money = math.min(G.GAME.dollars + (G.GAME.dollar_buffer or 0), card.ability.extra)
+        G.GAME.dollar_buffer = (G.GAME.dollar_buffer or 0) + money
+        SMODS.calculate_effect({
+            dollars = money,
+            func = function ()
+                Spectrallib.event(function ()
+                    G.GAME.dollar_buffer = 0; return true
+                end)
+            end
+        }, card)
+    end,
+    ["The Wheel of Fortune"] = function (card)
+        local editionless_cards = {}
+        for _, v in ipairs(G.jokers.cards) do
+            if not v.edition then editionless_cards[#editionless_cards+1] = v end
+        end
+        if next(editionless_cards) then
+            local edition = poll_edition('wheel_of_fortune', nil, true, true)
+            local eligible_card = pseudorandom_element(editionless_cards, pseudoseed("wheel_of_fortune"))
+            eligible_card:set_edition(edition)
+            check_for_unlock({type = 'have_edition'})
+        end
+    end,
+    ["Strength"] = function (card)
+        local cards = Spectrallib.get_highlighted_cards{
+            source = card,
+            areas = G.hand,
+            min = card.ability.consumeable.min_highlighted,
+            max = card.ability.consumeable.max_highlighted,
+        }
+        Spectrallib.flip_then(cards, {
+            {func = function (card2, cardlist, i)
+                assert(SMODS.modify_rank(card2, 1))
+            end, delay = 0.1}
+        })
+    end,
+    ["The Hanged Man"] = function (card)
+        local cards = Spectrallib.get_highlighted_cards{
+            source = card,
+            areas = G.hand,
+            min = card.ability.consumeable.min_highlighted,
+            max = card.ability.consumeable.max_highlighted,
+            use_condition = function (card2)
+                return not SMODS.is_eternal(card2)
+            end,
+        }
+        if next(cards) then
+            Spectrallib.event(function ()
+                local destroyables = {}
+                for i = #cards, 1, -1 do
+                    destroyables[#destroyables+1] = cards[i]
+                end
+                SMODS.destroy_cards(destroyables)
+                return true
+            end)
+        end
+    end,
+    ["Death"] = function (card)
+        local cards = Spectrallib.get_highlighted_cards{
+            source = card,
+            areas = G.hand,
+            min = card.ability.consumeable.min_highlighted,
+            max = card.ability.consumeable.max_highlighted,
+        }
+        local rightmost = cards[1]
+        for i=1,#cards do
+            if cards[i].T.x > rightmost.T.x then
+                rightmost = cards[i]
+            end
+        end
+        Spectrallib.flip_then(cards, {
+            {func = function (card2, cardlist, i)
+                if card2 ~= rightmost and (Spectrallib.death_can_eternal or not SMODS.is_eternal(card2)) then
+                    copy_card(rightmost, card2)
+                end
+            end, delay = 0.1}
+        })
+    end,
+    ["Temperance"] = function (card)
+        G.GAME.dollar_buffer = (G.GAME.dollar_buffer or 0) + card.ability.money
+        SMODS.calculate_effect({
+            dollars = card.ability.money,
+            func = function ()
+                Spectrallib.event(function ()
+                    G.GAME.dollar_buffer = 0; return true
+                end)
+            end
+        })
+    end,
+    ["Judgement"] = function (card)
+        if #G.jokers.cards + G.GAME.joker_buffer < G.jokers.config.card_limit then
+            G.GAME.joker_buffer = G.GAME.joker_buffer + 1
+            Spectrallib.event(function ()
+                SMODS.add_card{
+                    set = "Joker",
+                    key_append = "jud",
+                    area = G.jokers,
+                }
+                G.GAME.joker_buffer = 0
+                return true
+            end)
+            SMODS.calculate_effect({
+                message = localize("k_plus_joker"),
+            }, card)
+        end
+    end,
+    ["Talisman"] = seal_card,
+    ["Deja Vu"] = seal_card,
+    ["Trance"] = seal_card,
+    ["Medium"] = seal_card,
+    ["Familiar"] = function (card)
+        local c = random_destroy()
+        G.E_MANAGER:add_event(Event({ --Mostly copied from Steamodded take_ownership
+            func = function()
+                local cards = {}
+                for i = 1, card.ability.extra do
+                    local faces = {}
+                    for _, v in ipairs(SMODS.Rank.obj_buffer) do
+                        local r = SMODS.Ranks[v]
+                        if r.face then table.insert(faces, r) end
+                    end
+                    local _rank, _suit =
+                        pseudorandom_element(faces, pseudoseed('familiar_create')).card_key,
+                        pseudorandom_element(SMODS.Suits, pseudoseed('familiar_create')).card_key
+                    local cen_pool = {}
+                    for k, v in pairs(G.P_CENTER_POOLS["Enhanced"]) do
+                        if not v.overrides_base_rank then
+                            cen_pool[#cen_pool + 1] = v
+                        end
+                    end
+                    cards[i] = create_playing_card({
+                        front = G.P_CARDS[_suit .. '_' .. _rank],
+                        center = pseudorandom_element(cen_pool, pseudoseed('spe_card'))
+                    }, G.hand, nil, i ~= 1, { G.C.SECONDARY_SET.Spectral })
+                end
+                playing_card_joker_effects(cards)
+                return true
+            end
+        }))
+        SMODS.calculate_context({ remove_playing_cards = true, removed = { c } })
+    end,
+    ["Grim"] = function (card)
+        local c = random_destroy()
+        G.E_MANAGER:add_event(Event({ --Mostly copied from Steamodded take_ownership
+            func = function()
+                local cards = {}
+                for i = 1, card.ability.extra do
+                    local _suit, _rank =
+                        pseudorandom_element(SMODS.Suits, pseudoseed('grim_create')).card_key, 'A'
+                    local cen_pool = {}
+                    for k, v in pairs(G.P_CENTER_POOLS["Enhanced"]) do
+                        if not v.overrides_base_rank then
+                            cen_pool[#cen_pool + 1] = v
+                        end
+                    end
+                    cards[i] = create_playing_card({
+                        front = G.P_CARDS[_suit .. '_' .. _rank],
+                        center = pseudorandom_element(cen_pool, pseudoseed('spe_card'))
+                    }, G.hand, nil, i ~= 1, { G.C.SECONDARY_SET.Spectral })
+                end
+                playing_card_joker_effects(cards)
+                return true
+            end
+        }))
+        SMODS.calculate_context({ remove_playing_cards = true, removed = {c} })
+    end,
+    ["Incantation"] = function (card)
+        local c = random_destroy()
+        G.E_MANAGER:add_event(Event({ --Mostly copied from Steamodded take_ownership
+            func = function()
+                local cards = {}
+                for i = 1, card.ability.extra do
+                    local numbers = {}
+                    for _, v in ipairs(SMODS.Rank.obj_buffer) do
+                        local r = SMODS.Ranks[v]
+                        if v ~= 'Ace' and not r.face then table.insert(numbers, r) end
+                    end
+                    local _rank, _suit =
+                        pseudorandom_element(numbers, pseudoseed('incantation_create')).card_key,
+                        pseudorandom_element(SMODS.Suits, pseudoseed('incantation_create')).card_key
+                    local cen_pool = {}
+                    for k, v in pairs(G.P_CENTER_POOLS["Enhanced"]) do
+                        if not v.overrides_base_rank then
+                            cen_pool[#cen_pool + 1] = v
+                        end
+                    end
+                    cards[i] = create_playing_card({
+                        front = G.P_CARDS[_suit .. '_' .. _rank],
+                        center = pseudorandom_element(cen_pool, pseudoseed('spe_card'))
+                    }, G.hand, nil, i ~= 1, { G.C.SECONDARY_SET.Spectral })
+                end
+                playing_card_joker_effects(cards)
+                return true
+            end
+        }))
+        SMODS.calculate_context({ remove_playing_cards = true, removed = {c} })
+    end,
+    ["Aura"] = function (card)
+        local target = Spectrallib.get_highlighted_cards({
+            source = card,
+            areas = G.hand,
+            min = 1, max = 1,
+            use_condition = function (card2)
+                return not card2.edition
+            end
+        })[1]
+        if target then
+            local edition = poll_edition('aura', nil, true, true)
+            target:set_edition(edition)
+        end
+    end,
+    ["Wraith"] = function (card)
+        if #G.jokers.cards + G.GAME.joker_buffer < G.jokers.config.card_limit then
+            G.GAME.joker_buffer = G.GAME.joker_buffer + 1
+            Spectrallib.event(function ()
+                SMODS.add_card{
+                    set = "Joker",
+                    key_append = "wra",
+                    area = G.jokers,
+                    rarity = "Rare",
+                }
+                G.GAME.joker_buffer = 0
+                return true
+            end)
+
+            local money = G.GAME.dollars + (G.GAME.dollar_buffer or 0)
+            G.GAME.dollar_buffer = (G.GAME.dollar_buffer or 0) - money
+            SMODS.calculate_effect({
+                dollars = -money,
+                message = localize("k_plus_joker"),
+                colour = G.C.RARITY[3],
+                func = function ()
+                    Spectrallib.event(function ()
+                        G.GAME.dollar_buffer = 0; return true
+                    end)
+                end
+            }, card)
+        end
+    end,
+    ["Sigil"] = function (card)
+        local _suit = pseudorandom_element(SMODS.Suits, pseudoseed('sigil'))
+        Spectrallib.flip_then(G.hand.cards, {
+            {func = function (card2, cardlist, i)
+                assert(SMODS.change_base(card2, _suit.key))
+            end, delay = 0, }
+        })
+    end,
+    ["Ouija"] = function (card)
+        local _rank = pseudorandom_element(SMODS.Ranks, pseudoseed('ouija'))
+        Spectrallib.flip_then(G.hand.cards, {
+            {func = function (card2, cardlist, i)
+                assert(SMODS.change_base(card2, nil, _rank.key))
+            end}
+        })
+        SMODS.calculate_effect({
+            message = localize{ type = "variable", key = "a_handsize_minus", vars = {1} },
+            func = function ()
+                Spectrallib.event(function ()
+                    G.hand:change_size(-1)
+                end)
+            end
+        }, card)
+    end,
+    ["Ectoplasm"] = function (card)
+        local editionless_cards = {}
+        for _, v in ipairs(G.jokers.cards) do
+            if not v.edition then editionless_cards[#editionless_cards+1] = v end
+        end
+        if next(editionless_cards) then
+            local eligible_card = pseudorandom_element(editionless_cards, pseudoseed("ectoplasm"))
+            eligible_card:set_edition("e_negative")
+            check_for_unlock({type = 'have_edition'})
+            G.GAME.ecto_minus = G.GAME.ecto_minus or 1
+            local penalty = G.GAME.ecto_minus
+            G.GAME.ecto_minus = G.GAME.ecto_minus + 1
+            SMODS.calculate_effect({
+                message = localize{ type = "variable", key = "a_handsize_minus", vars = {penalty} },
+                func = function ()
+                    Spectrallib.event(function ()
+                        G.hand:change_size(-penalty)
+                    end)
+                end
+            }, card)
+        end
+    end,
+    ["Immolate"] = function (card)
+        local temp_hand = {}
+        for k, v in ipairs(G.hand.cards) do
+            if not SMODS.is_eternal(v) then
+                temp_hand[#temp_hand + 1] = v
+            end
+        end
+        table.sort(temp_hand, function(a, b) return not a.playing_card or not b.playing_card or a.playing_card < b.playing_card end)
+        pseudoshuffle(temp_hand, pseudoseed('immolate'))
+
+        local targets = {}
+        for i = 1, card.ability.extra.destroy do targets[#targets + 1] = temp_hand[i] end
+        Spectrallib.event(function()
+            local destroyables = {}
+            for i = #targets, 1, -1 do
+                destroyables[#destroyables + 1] = targets[i]
+            end
+            SMODS.destroy_cards(destroyables, { immediate = true })
+            return true
+        end)
+        G.GAME.dollar_buffer = (G.GAME.dollar_buffer or 0) + card.ability.extra.dollars
+        SMODS.calculate_effect({
+            dollars = card.ability.extra.dollars,
+            func = function ()
+                Spectrallib.event(function ()
+                    G.GAME.dollar_buffer = 0; return true
+                end)
+            end
+        })
+    end,
+    ["Ankh"] = function (card)
+        local deletable_jokers = {}
+        for _, v in pairs(G.jokers.cards) do
+            if not SMODS.is_eternal(v, card) then deletable_jokers[#deletable_jokers + 1] = v end
+        end
+        if #G.jokers.cards - #deletable_jokers > G.jokers.config.card_limit then --idk im just assuming all jokers in da buffer wont be eternal
+            return
+        end
+        local chosen_joker = pseudorandom_element(G.jokers.cards, pseudoseed('ankh_choice'))
+
+        local destroyables = {}
+        for _, v in pairs(deletable_jokers) do
+            if not SMODS.is_eternal(v) and v ~= chosen_joker then
+                destroyables[#destroyables + 1] = v
+                v.getting_sliced = true
+            end
+        end
+        SMODS.destroy_cards(destroyables)
+
+        Spectrallib.event(function()
+            local card2 = SMODS.copy_card(chosen_joker,
+            { strip_edition = chosen_joker.edition and chosen_joker.edition.negative })
+            card2:start_materialize()
+            return true
+        end)
+        SMODS.calculate_effect({
+            message = localize("k_plus_joker"),
+        }, card)
+    end,
+    ["Hex"] = function (card)
+        local editionless_cards = {}
+        for _, v in ipairs(G.jokers.cards) do
+            if not v.edition then editionless_cards[#editionless_cards+1] = v end
+        end
+        if next(editionless_cards) then
+            local eligible_card = pseudorandom_element(editionless_cards, pseudoseed("hex"))
+            eligible_card:set_edition("e_polychrome")
+            check_for_unlock({type = 'have_edition'})
+            local destroyables = {}
+            for _, c in ipairs(G.jokers.cards) do
+                if not SMODS.is_eternal(c, card) and c ~= eligible_card then
+                    destroyables[#destroyables+1] = c
+                    c.getting_sliced = true
+                end
+            end
+            SMODS.destroy_cards(destroyables)
+        end
+    end,
+    ["Cryptid"] = function (card)
+        local target = Spectrallib.get_highlighted_cards({
+            areas = G.hand,
+            source = card,
+            min = 1, max = 1,
+        })[1]
+        if not target then return end
+
+        Spectrallib.event(function ()
+            local _first_dissolve = nil
+            local new_cards = {}
+            for i = 1, card.ability.extra do
+                local _card = SMODS.copy_card(target, { area = G.hand })
+                _card:start_materialize(nil, _first_dissolve)
+                _first_dissolve = true
+                new_cards[#new_cards + 1] = _card
+            end
+            playing_card_joker_effects(new_cards)
+            return true
+        end)
+    end,
+    ["The Soul"] = function (card)
+        if #G.jokers.cards + G.GAME.joker_buffer < G.jokers.config.card_limit then
+            G.GAME.joker_buffer = G.GAME.joker_buffer + 1
+            Spectrallib.event(function ()
+                SMODS.add_card{
+                    set = "Joker",
+                    key_append = "sou",
+                    area = G.jokers,
+                    legendary = true,
+                }
+                check_for_unlock{type = 'spawn_legendary'}
+                G.GAME.joker_buffer = 0
+                return true
+            end)
+            SMODS.calculate_effect({
+                message = localize("k_plus_joker"),
+                colour = G.C.RARITY[4],
+            }, card)
+        end
+    end,
+    ["Black Hole"] = function (card)
+        SMODS.calculate_effect({
+            message = localize("k_level_up_ex"),
+            colour = G.C.RARITY[4],
+            func = function ()
+                local vals_after_level
+                if SMODS.displaying_scoring then
+                    vals_after_level = copy_table(G.GAME.current_round.current_hand)
+                    local text, disp_text, _, _, _ = G.FUNCS.get_poker_hand_info(G.play.cards)
+                    vals_after_level.handname = disp_text or ''
+                    vals_after_level.level = (G.GAME.hands[text] or {}).level or ''
+                    for name, p in pairs(SMODS.Scoring_Parameters) do
+                        vals_after_level[name] = p.current
+                    end
+                end
+
+                update_hand_text({ sound = 'button', volume = 0.7, pitch = 0.8, delay = 0.3 },
+                    { handname = localize('k_all_hands'), chips = '...', mult = '...', level = '' })
+                G.E_MANAGER:add_event(Event({
+                    trigger = 'after',
+                    delay = 0.2,
+                    func = function()
+                        play_sound('tarot1')
+                        card:juice_up(0.8, 0.5)
+                        G.TAROT_INTERRUPT_PULSE = true
+                        return true
+                    end
+                }))
+                update_hand_text({ delay = 0 }, { mult = '+', StatusText = true })
+                G.E_MANAGER:add_event(Event({
+                    trigger = 'after',
+                    delay = 0.9,
+                    func = function()
+                        play_sound('tarot1')
+                        card:juice_up(0.8, 0.5)
+                        return true
+                    end
+                }))
+                update_hand_text({ delay = 0 }, { chips = '+', StatusText = true })
+                G.E_MANAGER:add_event(Event({
+                    trigger = 'after',
+                    delay = 0.9,
+                    func = function()
+                        play_sound('tarot1')
+                        card:juice_up(0.8, 0.5)
+                        G.TAROT_INTERRUPT_PULSE = nil
+                        return true
+                    end
+                }))
+                update_hand_text({ sound = 'button', volume = 0.7, pitch = 0.9, delay = 0 }, { level = '+1' })
+                delay(1.3)
+                SMODS.upgrade_poker_hands{
+                    from = card,
+                    instant = true,
+                }
+                if not vals_after_level then
+                    Spectrallib.reset_to_none({ sound = 'button', volume = 0.7, pitch = 1.1, delay = 0 })
+                else
+                    update_hand_text({sound = 'button', volume = 0.7, pitch = 1.1, delay = 0}, vals_after_level)
+                end
+            end
+        })
+    end
 }

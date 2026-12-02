@@ -159,14 +159,63 @@ function Spectrallib.get_forcetrigger_results(card, context)
 				--G.hand:unhighlight_all()
 			end
 		else
-			-- Copy rigged code to guarantee WoF and Planet.lua
 			local original_probability = G.GAME.probabilities.normal
+			local obj = card.config.center
+			local abil = card.ability.consumeable
 
 			G.GAME.probabilities.normal = 1e9
-			if not card.config.center.force_use then
-				card:use_consumeable()
+			if type(obj.force_use) == "function" then
+				obj:force_use(card, card.area)
+			elseif (obj.forcetrigger_compat or obj.demicoloncompat) and type(obj.use) == "function" then
+				obj:use(card, card.area)
+			elseif Spectrallib.vanilla_force_use[card.ability.name] then
+				Spectrallib.vanilla_force_use[card.ability.name](card)
 			else
-				card.config.center:force_use(card, card.area)
+				if abil.max_highlighted or abil.min_highlighted then
+					local cards = Spectrallib.get_highlighted_cards({
+						source = card,
+						areas = G.hand,
+						min = abil.min_highlighted,
+						max = abil.max_highlighted,
+					})
+					if abil.suit_conv then
+						Spectrallib.flip_then(cards, {
+							{func = function (card2, cardlist, i)
+								card2:change_suit(abil.suit_conv)
+							end, delay = 0.1 }
+						})
+					elseif abil.mod_conv then
+						Spectrallib.flip_then(cards, {
+							{func = function (card2, cardlist, i)
+								card2:set_ability(G.P_CENTERS[abil.mod_conv])
+							end, delay = 0.1 }
+						})
+					end
+					--TARGET: add your own forcetrigger autocompat on selected cards
+				elseif abil.hand_type then
+					SMODS.calculate_effect({
+						level_up = true,
+						level_up_hand = abil.hand_type,
+					}, card)
+				end
+				--slib stuff
+				if abil.level_suit then
+					SMODS.calculate_effect({
+						message = localize("k_level_up_ex"),
+						func = function ()
+							Spectrallib.level_suit(abil.level_suit, card, 1, abil.suit_chips or 0, abil.suit_mult, nil, true)
+						end
+					}, card)
+				end
+				if abil.level_rank then
+					SMODS.calculate_effect({
+						message = localize("k_level_up_ex"),
+						func = function ()
+							Spectrallib.level_rank(abil.level_rank, card, 1, abil.rank_chips or 0, abil.rank_mult, nil, true)
+						end
+					}, card)
+				end
+				--TARGET: add your own general forcetrigger autocompat
 			end
 
 			G.GAME.probabilities.normal = original_probability
@@ -227,13 +276,25 @@ function Spectrallib.forcetrigger(args)
 	end
 end
 
+---Returns if a consumable can be forcetriggered. For mods that add additional default functionality<br>
+---for `config` values, it is recommended to hook this function to account for them.
 ---@param card Card
 ---@return boolean
 function Spectrallib.forcetriggerConsumableCheck(card)
-	return card and (
-		card.config.center.forcetrigger_compat
-		or card.config.center.demicoloncompat
-		or type(card.config.center.force_use) == "function"
-		or not card.config.center.original_mod
-	) or false
+	if not card or not card.ability.consumeable then return false end
+	local obj = card.config.center
+	if obj.forcetrigger_compat == false or obj.demicoloncompat == false then --Allow explicitly denying compat, even with autocompat stuff
+		return false
+	end
+
+	if obj.forcetrigger_compat or obj.demicoloncompat or type(obj.force_use) == "function" or Spectrallib.vanilla_force_use[card.ability.name] then --Explicitly marked compat
+		return true
+	elseif not obj.use then --Check configs with default functionality
+		if card.ability.consumeable.max_highlighted and (card.ability.consumeable.suit_conv or card.ability.consumeable.mod_conv) then
+			return true
+		elseif card.ability.consumeable.hand_type or card.ability.consumeable.level_suit or card.ability.consumeable.level_rank then
+			return true
+		end
+	end
+	return false
 end
