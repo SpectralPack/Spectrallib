@@ -33,7 +33,10 @@ function Spectrallib.card_is_forcetriggerable(card)
 
 	return is_triggerable
 end
-Spectrallib.demicolonGetTriggerable = Spectrallib.card_is_forcetriggerable
+--Doing it like this makes old hooks work
+Spectrallib.demicolonGetTriggerable = function (...)
+	return Spectrallib.card_is_forcetriggerable(...)
+end
 
 local calc_ref = Card.calculate_joker
 function Card:calculate_joker(...)
