@@ -70,6 +70,6 @@ end
 local use_ref = Card.use_consumeable
 function Card:use_consumeable(...)
     self._IN_USE = true
-    use_ref(...)
+    use_ref(self, ...)
     self._IN_USE = nil
 end
