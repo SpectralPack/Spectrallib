@@ -21,7 +21,7 @@ end
 
 local card_dissolve_ref = Card.start_dissolve
 function Card:start_dissolve(...)
-    if self:protected_from_destruction() then
+    if not self._IN_USE and self:protected_from_destruction() then
         if self.added_to_deck then
             local proto = self.config.center
             if proto and type(proto.remove_from_deck) == 'function' then
@@ -65,4 +65,11 @@ function Card:shatter(args)
     else
         card_shatter_ref(self, args)
     end
+end
+
+local use_ref = Card.use_consumeable
+function Card:use_consumeable(...)
+    self._IN_USE = true
+    use_ref(...)
+    self._IN_USE = nil
 end
