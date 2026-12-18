@@ -90,7 +90,7 @@ Spectrallib.deck_config_apply_effects = {
         local nonfaces = {"Ace", "2", "3", "4", "5", "6", "7", "8", "9", "10"}
         for _,card in pairs(G.playing_cards) do
             if card:is_face() then
-                SMODS.change_base(card, nil, pseudorandom_element(nonfaces, pseudoseed("abandoned_redeem")))
+                SMODS.change_base(card, nil, pseudorandom_element(nonfaces, pseudoseed("abandoned_redeem")), nil)
             end
         end
     end,
