@@ -86,7 +86,7 @@ Spectrallib.deck_config_apply_effects = {
     extra_discard_bonus = function (deck_center, value)
         G.GAME.modifiers.money_per_discard = value
     end,
-    no_faces = function (deck_center, value)
+    remove_faces = function (deck_center, value)
         local nonfaces = {"Ace", "2", "3", "4", "5", "6", "7", "8", "9", "10"}
         for _,card in pairs(G.playing_cards) do
             if card:is_face() then
