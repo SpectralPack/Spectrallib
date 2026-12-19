@@ -73,6 +73,8 @@ function Spectrallib.get_forcetrigger_results(card, context)
 				results.jokers = card.config.center:forcetrigger(card, demicontext) or {}
 			elseif card.config.center.calculate then
 				results.jokers = card.config.center:calculate(card, demicontext) or {}
+			else
+				results.jokers = {}
 			end
 			results.jokers.card = card
 		end
