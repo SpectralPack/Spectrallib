@@ -117,6 +117,25 @@ function Card:calculate_joker(context, ...)
     return final, triggered or bonus_triggered
 end
 
+-- This currently adds together bonus money, but could *probably* be seperated to support the extra returns with a patch?
+local dollar_bonus_ref = Card.calculate_dollar_bonus
+function Card:calculate_dollar_bonus()
+    local base = dollar_bonus_ref(self)
+    local bonus_total
+    for _, eff_table in ipairs(self.ability.slib_bonus_effects or {}) do
+        local obj = Spectrallib.BonusEffects[eff_table.key]
+        if type(obj.calc_dollar_bonus) == "function" then
+            local extra = obj:calc_dollar_bonus(self, eff_table)
+            if extra then
+                bonus_total = (bonus_total or 0) + extra
+            end
+        end
+    end
+    if base or bonus_total then
+        return (base or 0) + (bonus_total or 0)
+    end
+end
+
 local attrib_ref = Card.has_attribute
 function Card:has_attribute(attribute)
     local ret = attrib_ref(self, attribute)
@@ -394,11 +413,6 @@ Spectrallib.BonusEffect {
         return { vars = { eff_table.config.extra }, key = key }
     end,
     calculate = function (self, card, eff_table, context)
-        if context.modify_final_cashout and not card.playing_card then
-            return {
-                modify = eff_table.config.extra
-            }
-        end
         if context.forcetrigger then
             G.GAME.dollar_buffer = G.GAME.dollar_buffer + eff_table.config.extra
             return {
@@ -425,6 +439,9 @@ Spectrallib.BonusEffect {
             end
         end
     end,
+    calc_dollar_bonus = function (self, card, eff_table)
+        return eff_table.config.extra
+    end
 }
 
 for _, v in ipairs{"chips", "mult", "xmult"} do
