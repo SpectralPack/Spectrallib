@@ -82,3 +82,13 @@ function Card:use_consumeable(area, copier)
         end
     end
 end
+
+--Dont let blind `Card`s calculate as jokers
+local calc_joker_ref = Card.calculate_joker
+function Card:calculate_joker(context)
+    if G.P_BLINDS[self.config.center_key] then
+        return
+    else
+        return calc_joker_ref(self, context)
+    end
+end
