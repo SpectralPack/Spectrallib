@@ -109,7 +109,7 @@ end
 
 ---@type {condition: fun(card): boolean; uidef: fun(card): table}[]
 local extended_card_button_definitions = {
-    {
+    { --CCD Consumables in booster packs
         condition = function (card)
             local in_area = card_in_areas(card, {G.pack_cards})
             return in_area and card.ability.consumeable and next(card.config.card or {})
@@ -119,7 +119,40 @@ local extended_card_button_definitions = {
             return root
         end
     },
-    {
+    { --Tags in consumables/jokers
+        condition = function (card)
+            local in_set = card_in_sets(card, {"Tag"})
+            local in_area = card_in_areas(card, {G.consumeables, G.jokers})
+            return in_area and in_set
+        end,
+        uidef = function (card)
+            local root = sell_and_use_buttons(card, "can_select_tag", "select_tag", localize("b_select"))
+            return root
+        end,
+    },
+    { --Tags in hand
+        condition = function (card)
+            local in_set = card_in_sets(card, {"Tag"})
+            local in_area = card_in_areas(card, {G.hand})
+            return in_area and in_set
+        end,
+        uidef = function (card)
+            local root = use_only_button(card, "can_select_tag", "select_tag", localize("b_select"))
+            return root
+        end,
+    },
+    { --Tags in packs
+        condition = function (card)
+            local in_set = card_in_sets(card, {"Tag"})
+            local in_area = card_in_areas(card, {G.pack_cards})
+            return in_area and in_set
+        end,
+        uidef = function (card)
+            local root = use_only_button(card, "can_select_tag_from_pack", "select_tag_from_pack", localize("b_select"))
+            return root
+        end,
+    },
+    { --Vouchers in consumables/jokers
         condition = function (card)
             local in_set  = card_in_sets(card, {"Voucher"})
             local in_area = card_in_areas(card, {G.consumeables, G.jokers})
@@ -130,7 +163,7 @@ local extended_card_button_definitions = {
             return root
         end
     },
-    {
+    { --Decks in hand/packs
         condition = function (card)
             local in_set  = card_in_sets(card, {"Back", "Sleeve"})
             local in_area = card_in_areas(card, {G.hand, G.pack_cards})
@@ -141,7 +174,7 @@ local extended_card_button_definitions = {
             return root
         end
     },
-    {
+    { --Decks in consumables/jokers
         condition = function (card)
             local in_set  = card_in_sets(card, {"Back", "Sleeve"})
             local in_area = card_in_areas(card, {G.consumeables, G.jokers})
@@ -152,7 +185,7 @@ local extended_card_button_definitions = {
             return root
         end
     },
-    {
+    { --Booster packs in consumables/jokers
         condition = function (card)
             -- why check G.consumeables? this isn't being checked in some of the other conditions
             if not G.consumeables then return false end
@@ -165,7 +198,7 @@ local extended_card_button_definitions = {
             return root
         end
     },
-    {
+    { --CCD Jokers in hand
         condition = function (card)
             if not G.hand then return false end
             local in_set  = card_in_sets(card, {"Joker"})
@@ -177,7 +210,7 @@ local extended_card_button_definitions = {
             return root
         end
     },
-    {
+    { --Booster packs in hand
         condition = function (card)
             if not G.hand then return false end
             local in_set  = card_in_sets(card, {"Booster"})
@@ -189,7 +222,7 @@ local extended_card_button_definitions = {
             return root
         end
     },
-    {
+    { --Vouchers in hand
         condition = function (card)
             if not G.hand then return false end
             local in_set  = card_in_sets(card, {"Voucher"})
@@ -201,7 +234,7 @@ local extended_card_button_definitions = {
             return root
         end
     },
-    {
+    { --Boosters in booster packs
         condition = function (card)
             if not G.pack_cards then return false end
             -- let boosters not be recursive
@@ -214,7 +247,7 @@ local extended_card_button_definitions = {
             return root
         end
     },
-    {
+    { --Usable jokers in joker/consumable area
         condition = function (card)
             if not G.jokers then return false end
             local in_set  = card_in_sets(card, {"Joker"})
@@ -280,7 +313,7 @@ local extended_card_button_definitions = {
             }}
         end
     },
-    {
+    { --i have no fucking clue
         condition = function (card)
             if not G.pack_cards then return false end
             local in_set  = card_in_sets(card, {"Joker"})
@@ -314,7 +347,7 @@ local extended_card_button_definitions = {
             -- Betmma can't explain it, neither can I
         end
     },
-    {
+    { --ditto
         condition = function (card)
             if not G.pack_cards then return false end
             local in_area = card_in_areas(card, {G.pack_cards})
@@ -749,11 +782,62 @@ end
 local gfcfbs = G.FUNCS.check_for_buy_space
 G.FUNCS.check_for_buy_space = function(card)
 	if
-		not card or card.ability.infinitesimal or card.ability.set == "Back" or card.ability.set == "Sleeve"
+		not card or card.ability.infinitesimal or card.ability.set == "Back" or card.ability.set == "Sleeve" or card.ability.set == "Tag"
 	then
 		return true
 	end
 	return gfcfbs(card)
+end
+
+local gfbc = G.FUNCS.buy_from_shop
+G.FUNCS.buy_from_shop = function (e)
+    local c1 = e.config.ref_table
+    if c1 and c1:is(Card) and c1.ability.set == "Tag" then
+        G.E_MANAGER:add_event(Event{
+            trigger = "after",
+            delay = 0.1,
+            func = function ()
+                c1.area:remove_card(c1)
+                if c1.children.price then c1.children.price:remove() end
+                c1.children.price = nil
+                if c1.children.buy_button then c1.children.buy_button:remove() end
+                c1.children.buy_button = nil
+                remove_nils(c1.children)
+
+                --inc_career_stat? should we have a stat for this
+                G.GAME.round_scores.cards_purchased.amt = G.GAME.round_scores.cards_purchased.amt + 1
+
+                SMODS.calculate_context({buying_card = true, card = c1})
+
+                if G.GAME.modifiers.inflation then
+                    G.GAME.inflation = G.GAME.inflation + 1
+                    G.E_MANAGER:add_event(Event({
+                        func = function()
+                            for k, v in pairs(G.I.CARD) do
+                                if v.set_cost then v:set_cost() end
+                            end
+                            return true
+                        end
+                    }))
+                end
+
+                inc_career_stat('c_shop_dollars_spent', c1.cost)
+                if c1.cost ~= 0 then
+                    ease_dollars(-c1.cost)
+                end
+                G.CONTROLLER:save_cardarea_focus('jokers')
+                G.CONTROLLER:recall_cardarea_focus('jokers')
+
+                --TODO: Handle carrying over ability from card maybe?
+                add_tag(Tag(c1.config.center.key))
+                c1:start_dissolve(nil, true)
+                play_sound("generic1")
+                return true
+            end
+        })
+    else
+        return gfbc(e)
+    end
 end
 
 local ref = create_shop_card_ui
@@ -842,12 +926,23 @@ function generate_card_ui(_c, full_UI_table, specific_vars, card_type, badges, h
     end
     return generate_uiref(_c, full_UI_table, specific_vars, card_type, badges, hide_desc, main_start, main_end, card)
 end
+
+-- Holds base costs for card types not normally supported.
+---@type table|{ string: number }
+Spectrallib.default_type_costs = {
+    Back = 15,
+    Sleeve = 15,
+    Tag = 4,
+    Blind = 3,
+}
+
 local set_cost_ref = Card.set_cost
 function Card:set_cost()
     if not self.config then return end
-	if self.config.center.set == "Back" or self.config.center.set == "Sleeve" then
-		self.config.center.cost = 15
-		self.base_cost = 15
+    local default_cost = Spectrallib.default_type_costs[self.config.center.set]
+	if default_cost then
+		self.config.center.cost = self.config.center.cost or default_cost
+		self.base_cost = self.config.center.cost
 	end
 	set_cost_ref(self)
 end
@@ -895,4 +990,49 @@ G.FUNCS.pull_ccd = function(e)
         if prev_state == G.STATES.SMODS_BOOSTER_OPENED and booster_obj.name:find('Celestial') then inc_career_stat('c_planetarium_used', 1) end
         G.FUNCS.end_consumeable(nil, delay_fac)
     end
+end
+
+G.FUNCS.can_select_tag_from_pack = function (e)
+    e.config.colour = G.C.GREEN
+    e.config.button = "select_tag_from_pack"
+end
+G.FUNCS.select_tag_from_pack = function (e)
+    local card = e.config.ref_table
+    card:highlight()
+    card.area:remove_from_highlighted(card)
+    card.area:remove_card(card)
+
+    --TODO: Handle carrying over ability from card maybe?
+    add_tag(Tag(card.config.center.key))
+    card:start_dissolve(nil, true)
+    play_sound("generic1")
+
+    if G.GAME.pack_choices and G.GAME.pack_choices > 1 then
+        if G.booster_pack.alignment.offset.py then 
+            G.booster_pack.alignment.offset.y = G.booster_pack.alignment.offset.py
+            G.booster_pack.alignment.offset.py = nil
+        end
+        G.GAME.pack_choices = G.GAME.pack_choices - 1
+    else
+        G.CONTROLLER.interrupt.focus = true
+        if prev_state == G.STATES.SMODS_BOOSTER_OPENED and booster_obj.name:find('Arcana') then inc_career_stat('c_tarot_reading_used', 1) end
+        if prev_state == G.STATES.SMODS_BOOSTER_OPENED and booster_obj.name:find('Celestial') then inc_career_stat('c_planetarium_used', 1) end
+        G.FUNCS.end_consumeable(nil, delay_fac)
+    end
+end
+
+G.FUNCS.can_select_tag = function (e)
+    e.config.colour = G.C.GREEN
+    e.config.button = "select_tag"
+end
+G.FUNCS.select_tag = function (e)
+    local card = e.config.ref_table
+    card:highlight()
+    card.area:remove_from_highlighted(card)
+    card.area:remove_card(card)
+
+    --TODO: Handle carrying over ability from card maybe?
+    add_tag(Tag(card.config.center.key))
+    card:start_dissolve(nil, true)
+    play_sound("generic1")
 end
