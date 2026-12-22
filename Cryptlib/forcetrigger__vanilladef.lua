@@ -548,7 +548,7 @@ Spectrallib.vanilla_forcetrigger_results = {
                 table.insert(eligible_consumables, other_card)
             end
         end
-        if eligible_consumables <= 0 then return end
+        if #eligible_consumables <= 0 then return end
 
         Spectrallib.event(function ()
             local select_card = pseudorandom_element(eligible_consumables, pseudoseed("perkeo"))
