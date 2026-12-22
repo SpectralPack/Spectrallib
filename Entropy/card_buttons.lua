@@ -194,7 +194,7 @@ local extended_card_button_definitions = {
             return in_area and in_set
         end,
         uidef = function (card)
-            local root = sell_and_use_buttons(card, "can_open_booster", "open_booster", localize('b_redeem'))
+            local root = sell_and_use_buttons(card, "can_open_booster", "open_booster", localize('b_open'))
             return root
         end
     },
