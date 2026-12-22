@@ -789,3 +789,14 @@ function Spectrallib.get_scored_cards(scored_cards)
     end
     return cards, messages
 end
+
+---Gets a prototype object with the given `key` from any base game object table.<br>
+---Can be hooked to add support for modded object tables.
+---@param key string
+---@return table?
+function Spectrallib.prototype_from_key(key)
+    local proto = G.P_CENTERS[key] or G.P_TAGS[key] or G.P_BLINDS[key] or G.P_STAKES[key] or G.P_SEALS[key] or SMODS.Stickers[key] or G.P_CARDS[key]
+    if proto then
+        return proto
+    end
+end

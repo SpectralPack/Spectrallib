@@ -140,8 +140,7 @@ filter = _type and function(pool)
     return pool
 end})]'''
 position = "at"
-payload = '''
-local key = SMODS.poll_object({type = 'Booster', seed = (_key or 'pack_generic')..G.GAME.round_resets.ante,
+payload = '''return Spectrallib.prototype_from_key(SMODS.poll_object({type = 'Booster', seed = (_key or 'pack_generic')..G.GAME.round_resets.ante,
 filter = _type and function(pool)
     local all_unavailable = true
     for _, v in ipairs(pool) do
@@ -155,9 +154,7 @@ filter = _type and function(pool)
         pool[#pool+1] = {key = 'p_buffoon_normal_1', type = "Booster"}
     end
     return pool
-end})
-return G.P_CENTERS[key] or G.P_TAGS[key]
-'''
+end}))'''
 match_indent = true
 
 [[patches]]
@@ -167,7 +164,7 @@ pattern = '''local card = Card(G.shop_booster.T.x + G.shop_booster.T.w/2,
 G.shop_booster.T.y, G.CARD_W*1.27, G.CARD_H*1.27, G.P_CARDS.empty, G.P_CENTERS[G.GAME.current_round.used_packs[i]], {bypass_discovery_center = true, bypass_discovery_ui = true})'''
 position = "at"
 payload = '''local card = Card(G.shop_booster.T.x + G.shop_booster.T.w/2,
-G.shop_booster.T.y, G.CARD_W*1.27, G.CARD_H*1.27, G.P_CARDS.empty, G.P_CENTERS[G.GAME.current_round.used_packs[i]] or G.P_TAGS[G.GAME.current_round.used_packs[i]], {bypass_discovery_center = true, bypass_discovery_ui = true})'''
+G.shop_booster.T.y, G.CARD_W*1.27, G.CARD_H*1.27, G.P_CARDS.empty, Spectrallib.prototype_from_key(G.GAME.current_round.used_packs[i]), {bypass_discovery_center = true, bypass_discovery_ui = true})'''
 match_indent = true
 
 [[patches]]
@@ -175,7 +172,7 @@ match_indent = true
 target = '=[SMODS _ "src/utils.lua"]'
 pattern = '''if key then assert(G.P_CENTERS[key], "Invalid booster key: "..key) else key = get_pack('shop_pack').key end'''
 position = "at"
-payload = '''if key then assert(G.P_CENTERS[key] or G.P_TAGS[key], "Invalid booster key: "..key) else key = get_pack('shop_pack').key end'''
+payload = '''if key then assert(Spectrallib.prototype_from_key(key), "Invalid booster key: "..key) else key = get_pack('shop_pack').key end'''
 match_indent = true
 
 # allow vouchers to be tags
@@ -184,7 +181,7 @@ match_indent = true
 target = 'game.lua'
 pattern = '''if G.P_CENTERS[key] and G.GAME.current_round.voucher.spawn[key] then'''
 position = "at"
-payload = '''if (G.P_CENTERS[key] or G.P_TAGS[key]) and G.GAME.current_round.voucher.spawn[key] then'''
+payload = '''if Spectrallib.prototype_from_key(key) and G.GAME.current_round.voucher.spawn[key] then'''
 match_indent = true
 
 [[patches]]
@@ -192,7 +189,7 @@ match_indent = true
 target = '=[SMODS _ "src/utils.lua"]'
 pattern = '''if key then assert(G.P_CENTERS[key], "Invalid voucher key: "..key) else'''
 position = "at"
-payload = '''if key then assert(G.P_CENTERS[key] or G.P_TAGS[key], "Invalid voucher key: "..key) else'''
+payload = '''if key then assert(Spectrallib.prototype_from_key(key), "Invalid voucher key: "..key) else'''
 match_indent = true
 
 [[patches]]
@@ -202,5 +199,5 @@ pattern = '''local card = Card(G.shop_vouchers.T.x + G.shop_vouchers.T.w/2,
 G.shop_vouchers.T.y, G.CARD_W, G.CARD_H, G.P_CARDS.empty, G.P_CENTERS[key],{bypass_discovery_center = true, bypass_discovery_ui = true})'''
 position = "at"
 payload = '''local card = Card(G.shop_vouchers.T.x + G.shop_vouchers.T.w/2,
-G.shop_vouchers.T.y, G.CARD_W, G.CARD_H, G.P_CARDS.empty, G.P_CENTERS[key] or G.P_TAGS[key],{bypass_discovery_center = true, bypass_discovery_ui = true})'''
+G.shop_vouchers.T.y, G.CARD_W, G.CARD_H, G.P_CARDS.empty, Spectrallib.prototype_from_key(key),{bypass_discovery_center = true, bypass_discovery_ui = true})'''
 match_indent = true
