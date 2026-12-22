@@ -283,6 +283,7 @@ Spectrallib.vanilla_forcetrigger_results = {
     ["Riff-raff"] = function (card, context)
         local empty_slots = G.jokers.config.card_limit - (#G.jokers.cards + G.GAME.joker_buffer)
         local jokers_to_create = math.min(2, empty_slots)
+        if jokers_to_create <= 0 then return end
         G.E_MANAGER:add_event(Event({
             trigger = "after",
             delay = 0.4,
@@ -466,6 +467,9 @@ Spectrallib.vanilla_forcetrigger_results = {
         return { chips = card.ability.extra.chip_mod }
     end,
     ["Invisible Joker"] = function (card, context) --TODO: What do we do with this
+        if #G.jokers.cards + G.GAME.joker_buffer >= G.jokers.config.card_limit then
+            return
+        end
         local jokers = {}
         for other_joker in Spectrallib.iter.areacards(G.jokers) do
             if other_joker ~= card then
@@ -589,27 +593,25 @@ Spectrallib.vanilla_force_use = {
             return
         end
 
-        if #G.consumeables.cards + G.GAME.consumeable_buffer < G.consumeables.config.card_limit then
-            G.GAME.consumeable_buffer = G.GAME.consumeable_buffer + 1
-            local card_type = G.P_CENTERS[G.GAME.last_tarot_planet].set
-            Spectrallib.event(function ()
-                SMODS.add_card({
-                    key = G.GAME.last_tarot_planet,
-                    set = "Tarot_Planet",
-                    key_append = "fool",
-                    area = G.consumeables,
-                })
-                G.GAME.consumeable_buffer = 0
-                return true
-            end)
-            SMODS.calculate_effect({
-                message = localize("k_plus_"..card_type:lower()),
-                colour = Spectrallib.get_text_colour(nil, G.P_CENTERS[G.GAME.last_tarot_planet])
-            }, card)
-        end
+        G.GAME.consumeable_buffer = G.GAME.consumeable_buffer + 1
+        local card_type = G.P_CENTERS[G.GAME.last_tarot_planet].set
+        Spectrallib.event(function()
+            SMODS.add_card({
+                key = G.GAME.last_tarot_planet,
+                set = "Tarot_Planet",
+                key_append = "fool",
+                area = G.consumeables,
+            })
+            G.GAME.consumeable_buffer = 0
+            return true
+        end)
+        SMODS.calculate_effect({
+            message = localize("k_plus_" .. card_type:lower()),
+            colour = Spectrallib.get_text_colour(nil, G.P_CENTERS[G.GAME.last_tarot_planet])
+        }, card)
     end,
     ["The High Priestess"] = function (card)
-        local planets_to_create = math.min(card.ability.consumeable.planets, G.consumeables.config.card_limit - (#G.consumeables.cards + G.GAME.consumeable_buffer))
+        local planets_to_create = card.ability.consumeable.planets
         if planets_to_create > 0 then
             G.GAME.consumeable_buffer = G.GAME.consumeable_buffer + planets_to_create
             Spectrallib.event(function ()
@@ -630,7 +632,7 @@ Spectrallib.vanilla_force_use = {
         end
     end,
     ["The Emperor"] = function (card)
-        local tarots_to_create = math.min(card.ability.consumeable.tarots, G.consumeables.config.card_limit - (#G.consumeables.cards + G.GAME.consumeable_buffer))
+        local tarots_to_create = card.ability.consumeable.tarots
         if tarots_to_create > 0 then
             G.GAME.consumeable_buffer = G.GAME.consumeable_buffer + tarots_to_create
             Spectrallib.event(function ()
