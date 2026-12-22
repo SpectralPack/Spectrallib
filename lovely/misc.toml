@@ -27,7 +27,7 @@ local badge_text = DynaText({string = mod_name or 'ERROR', colours = {mod.badge_
 position = 'at'
 target = '=[SMODS _ "src/utils.lua"]'
 payload = '''
-local badge_text = obj and obj.slib_credits and Spectrallib.get_credits_style():create_badge_text(mod, obj, width, text_height) or 
+local badge_text = obj and obj.slib_credits and Spectrallib.get_credits_style():create_badge_text(mod, obj, width, text_height) or
     DynaText({string = mod_name or 'ERROR', colours = {mod.badge_text_colour or G.C.WHITE}, maxw = mod.no_marquee and max_text_width, float = true, shadow = true, offset_y = -0.05, silent = true, spacing = 1*scale_fac, scale = text_height or 0.297})
 '''
 
@@ -118,4 +118,89 @@ position = "before"
 payload = '''
 slib_desc = {},
 '''
+match_indent = true
+
+# allow get_pack to get a tag
+[[patches]]
+[patches.pattern]
+target = '=[SMODS _ "src/overrides.lua"]'
+pattern = '''return G.P_CENTERS[SMODS.poll_object({type = 'Booster', seed = (_key or 'pack_generic')..G.GAME.round_resets.ante,
+filter = _type and function(pool)
+    local all_unavailable = true
+    for _, v in ipairs(pool) do
+        if not G.P_CENTERS[v.key] or G.P_CENTERS[v.key].kind ~= _type then
+            v.key = "UNAVAILABLE"
+        else
+            all_unavailable = false
+        end
+    end
+    if all_unavailable then
+        pool[#pool+1] = {key = 'p_buffoon_normal_1', type = "Booster"}
+    end
+    return pool
+end})]'''
+position = "at"
+payload = '''
+local key = SMODS.poll_object({type = 'Booster', seed = (_key or 'pack_generic')..G.GAME.round_resets.ante,
+filter = _type and function(pool)
+    local all_unavailable = true
+    for _, v in ipairs(pool) do
+        if not G.P_CENTERS[v.key] or G.P_CENTERS[v.key].kind ~= _type then
+            v.key = "UNAVAILABLE"
+        else
+            all_unavailable = false
+        end
+    end
+    if all_unavailable then
+        pool[#pool+1] = {key = 'p_buffoon_normal_1', type = "Booster"}
+    end
+    return pool
+end})
+return G.P_CENTERS[key] or G.P_TAGS[key]
+'''
+match_indent = true
+
+[[patches]]
+[patches.pattern]
+target = 'game.lua'
+pattern = '''local card = Card(G.shop_booster.T.x + G.shop_booster.T.w/2,
+G.shop_booster.T.y, G.CARD_W*1.27, G.CARD_H*1.27, G.P_CARDS.empty, G.P_CENTERS[G.GAME.current_round.used_packs[i]], {bypass_discovery_center = true, bypass_discovery_ui = true})'''
+position = "at"
+payload = '''local card = Card(G.shop_booster.T.x + G.shop_booster.T.w/2,
+G.shop_booster.T.y, G.CARD_W*1.27, G.CARD_H*1.27, G.P_CARDS.empty, G.P_CENTERS[G.GAME.current_round.used_packs[i]] or G.P_TAGS[G.GAME.current_round.used_packs[i]], {bypass_discovery_center = true, bypass_discovery_ui = true})'''
+match_indent = true
+
+[[patches]]
+[patches.pattern]
+target = '=[SMODS _ "src/utils.lua"]'
+pattern = '''if key then assert(G.P_CENTERS[key], "Invalid booster key: "..key) else key = get_pack('shop_pack').key end'''
+position = "at"
+payload = '''if key then assert(G.P_CENTERS[key] or G.P_TAGS[key], "Invalid booster key: "..key) else key = get_pack('shop_pack').key end'''
+match_indent = true
+
+# allow vouchers to be tags
+[[patches]]
+[patches.pattern]
+target = 'game.lua'
+pattern = '''if G.P_CENTERS[key] and G.GAME.current_round.voucher.spawn[key] then'''
+position = "at"
+payload = '''if (G.P_CENTERS[key] or G.P_TAGS[key]) and G.GAME.current_round.voucher.spawn[key] then'''
+match_indent = true
+
+[[patches]]
+[patches.pattern]
+target = '=[SMODS _ "src/utils.lua"]'
+pattern = '''if key then assert(G.P_CENTERS[key], "Invalid voucher key: "..key) else'''
+position = "at"
+payload = '''if key then assert(G.P_CENTERS[key] or G.P_TAGS[key], "Invalid voucher key: "..key) else'''
+match_indent = true
+
+[[patches]]
+[patches.pattern]
+target = '=[SMODS _ "src/utils.lua"]'
+pattern = '''local card = Card(G.shop_vouchers.T.x + G.shop_vouchers.T.w/2,
+G.shop_vouchers.T.y, G.CARD_W, G.CARD_H, G.P_CARDS.empty, G.P_CENTERS[key],{bypass_discovery_center = true, bypass_discovery_ui = true})'''
+position = "at"
+payload = '''local card = Card(G.shop_vouchers.T.x + G.shop_vouchers.T.w/2,
+G.shop_vouchers.T.y, G.CARD_W, G.CARD_H, G.P_CARDS.empty, G.P_CENTERS[key] or G.P_TAGS[key],{bypass_discovery_center = true, bypass_discovery_ui = true})'''
 match_indent = true
