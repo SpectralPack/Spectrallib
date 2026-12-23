@@ -732,9 +732,19 @@ Spectrallib.vanilla_force_use = {
         })
     end,
     ["Temperance"] = function (card)
-        G.GAME.dollar_buffer = (G.GAME.dollar_buffer or 0) + card.ability.money
+        local money = card.ability.money
+        if not money then
+            money = 0
+            for _, v in ipairs(G.jokers.cards) do
+                if v.ability.set == "Joker" then
+                    money = money + v.sell_cost
+                end
+            end
+            money = math.min(money, card.ability.extra)
+        end
+        G.GAME.dollar_buffer = (G.GAME.dollar_buffer or 0) + money
         SMODS.calculate_effect({
-            dollars = card.ability.money,
+            dollars = money,
             func = function ()
                 Spectrallib.event(function ()
                     G.GAME.dollar_buffer = 0; return true
