@@ -201,3 +201,12 @@ position = "at"
 payload = '''local card = Card(G.shop_vouchers.T.x + G.shop_vouchers.T.w/2,
 G.shop_vouchers.T.y, G.CARD_W, G.CARD_H, G.P_CARDS.empty, Spectrallib.prototype_from_key(key),{bypass_discovery_center = true, bypass_discovery_ui = true})'''
 match_indent = true
+
+# Support Tag/Blind cards in Card:load
+[[patches]]
+[patches.pattern]
+target = 'card.lua'
+pattern = "self.config.center = G.P_CENTERS[self.config.center_key]"
+position = "at"
+payload = "self.config.center = Spectrallib.prototype_from_key(self.config.center_key)"
+match_indent = true
