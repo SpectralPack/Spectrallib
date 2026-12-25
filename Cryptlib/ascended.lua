@@ -198,24 +198,64 @@ function Spectrallib.calculate_ascension_power(hand_name, hand_cards, hand_scori
 	return final_power
 end
 
----Level up the ascension power factor
+---Level up the ascension power factor. Left around for back compat, `Spectrallib.upgrade_ascended_hands` is recommended to use instead.
 ---@param card Card|CardArea|Moveable The card object to play the level up animation
 ---@param number number The amount to increase the ascension power factor by per level
 ---@param level_up number The amount of levels to increase ascended hand level by
 ---@param message? boolean Wether to display a localized level up message in the animation
 function Spectrallib.asc_level_up(card, number, level_up, message)
-	local old_factor = Spectrallib.get_ascension_factor()
-	local old_lv = to_big(G.GAME.sunlevel)
-	G.GAME.ascension_factor = to_big(G.GAME.ascension_factor) + number*level_up
-	G.GAME.sunlevel = to_big(G.GAME.sunlevel) + level_up
+	Spectrallib.upgrade_ascended_hands{
+		from = card,
+		increase = number,
+		level_up = level_up,
+		message = message,
+	}
+end
 
-	if message then
-		SMODS.calculate_effect({
-			message = localize("k_level_up_ex"),
-		}, card)
+---Used to level up ascended hands.
+---@param args table|{ increase?: (fun(old_factor: number, level_up: number): number)|number, level_up?: number|boolean, instant?: boolean, from: Card|CardArea|Moveable }
+---`increase` controls the factor increase per level, or can be a function that returns the new factor for further customization.<br>
+---`level_up` is the amount to increase ascended hand level by.<br>
+---`instant` skips the animation if `true`.<br>
+---`from` determines the object that should play the level up animation.
+function Spectrallib.upgrade_ascended_hands(args)
+	args = args or {}
+	if type(args.increase) ~= "function" then
+		local num = args.increase
+		args.increase = function (old_factor, level_up)
+			return old_factor + num*level_up
+		end
 	end
 
-	if not Spectrallib.should_skip_animations() then
+	if type(args.level_up) ~= "number" and not Spectrallib.is_big(args.level_up) then
+		args.level_up = 1
+	end
+
+	local old_factor = Spectrallib.get_ascension_factor()
+	local old_lv = G.GAME.sunlevel
+
+	--Back compat for message parameter
+	if args.message and not args.instant then
+		SMODS.calculate_effect({
+			message = localize("k_level_up_ex"),
+		}, args.from)
+	end
+
+	G.GAME.ascension_factor = args.increase(to_big(G.GAME.ascension_factor), args.level_up)
+	G.GAME.sunlevel = to_big(G.GAME.sunlevel) + args.level_up
+
+	if not Spectrallib.should_skip_animations() and not args.instant then
+		local vals_after_level
+		if SMODS.displaying_scoring then
+			vals_after_level = copy_table(G.GAME.current_round.current_hand)
+			local text, disp_text, _, _, _ = G.FUNCS.get_poker_hand_info(G.play.cards)
+			vals_after_level.handname = disp_text or ''
+			vals_after_level.level = (G.GAME.hands[text] or {}).level or ''
+			for name, p in pairs(SMODS.Scoring_Parameters) do
+				vals_after_level[name] = p.current
+			end
+		end
+
 		delay(0.4)
 		update_hand_text({ sound = "button", volume = 0.7, pitch = 0.8, delay = 0.3 }, {
 			handname = localize("slib_asc_hands"),
@@ -231,8 +271,8 @@ function Spectrallib.asc_level_up(card, number, level_up, message)
 				play_sound("tarot1")
 				ease_colour(G.C.UI_CHIPS, copy_table(G.C.GOLD), 0.1)
 				ease_colour(G.C.UI_MULT, copy_table(G.C.GOLD), 0.1)
-				Spectrallib.pulse_flame(0.01, math.min(to_number(G.GAME.sunlevel), 1e300)) --shouldnt be infinity or a bignum
-				card:juice_up(0.8, 0.5)
+				Spectrallib.pulse_flame(0.01, Spectrallib.clamp(to_number(G.GAME.sunlevel), 0, 1000)) --numberslop safeguard (flames last very long at a certain point)
+				args.from:juice_up(0.8, 0.5)
 				G.E_MANAGER:add_event(Event({
 					trigger = "after",
 					blockable = false,
@@ -253,7 +293,12 @@ function Spectrallib.asc_level_up(card, number, level_up, message)
 			{ level = number_format(to_big(G.GAME.sunlevel)), chips = "X"..number_format(new_factor), mult = "X"..number_format(new_factor)  }
 		)
 		delay(2.6)
-		Spectrallib.reset_to_none()
+
+		if vals_after_level then
+			update_hand_text({sound = 'button', volume = 0.7, pitch = 1.1, delay = 0}, vals_after_level or {mult = 0, chips = 0, handname = '', level = ''})
+		else
+			Spectrallib.reset_to_none()
+		end
 	end
 end
 
