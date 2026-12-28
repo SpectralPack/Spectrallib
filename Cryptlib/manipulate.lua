@@ -367,5 +367,5 @@ function Card:set_ability(...)
 			})
 		end
 	end
-	set_abil_ref(...)
+	set_abil_ref(self, ...)
 end
