@@ -355,3 +355,17 @@ function Spectrallib.additive_values(card, value, source)
 		value = card.ability.slib_additive_values[source],
 	})
 end
+
+--Resets additive values (matters for values that persist across set_ability, the actual additive values table is reset anyway)
+local set_abil_ref = Card.set_ability
+function Card:set_ability(...)
+	if self.ability then
+		for _, v in pairs(self.ability.slib_additive_values or {}) do
+			Spectrallib.manipulate(self, {
+				type = "X",
+				value = 1/v
+			})
+		end
+	end
+	set_abil_ref(...)
+end
