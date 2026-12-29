@@ -88,7 +88,7 @@ payload = '''
         } or nil
   local stake = G.GAME.stake > 1 and {
           label = localize('b_stake'),
-          tab_definition_function = G.UIDEF.current_stake,
+          tab_definition_function = SMODS.config.vanilla_stake and G.UIDEF.current_stake or G.UIDEF.SMODS_current_stake,
         } or nil
   if def then tabs[#tabs+1] = def end
   if decks then tabs[#tabs+1] = decks end
@@ -103,7 +103,7 @@ target = "functions/UI_definitions.lua"
 pattern = '''
         G.GAME.stake > 1 and {
           label = localize('b_stake'),
-          tab_definition_function = G.UIDEF.current_stake,
+          tab_definition_function = SMODS.config.vanilla_stake and G.UIDEF.current_stake or G.UIDEF.SMODS_current_stake,
         } or nil,
 '''
 position = "at"
