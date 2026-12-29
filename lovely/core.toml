@@ -78,10 +78,6 @@ payload = '''
 
   }
 
-  local def = G.GAME.DefineKeys and {
-          label = localize('b_definitions'),
-          tab_definition_function = G.UIDEF.define_keys,
-        } or nil
   local decks = G.GAME.entr_bought_decks and #G.GAME.entr_bought_decks > 0 and {
           label = localize('b_decks'), 
           tab_definition_function = G.UIDEF.bought_decks,
@@ -90,7 +86,6 @@ payload = '''
           label = localize('b_stake'),
           tab_definition_function = SMODS.config.vanilla_stake and G.UIDEF.current_stake or G.UIDEF.SMODS_current_stake,
         } or nil
-  if def then tabs[#tabs+1] = def end
   if decks then tabs[#tabs+1] = decks end
   if stake then tabs[#tabs+1] = stake end
 '''
@@ -109,8 +104,7 @@ pattern = '''
 position = "at"
 payload = '''
         tabs[1],
-        tabs[2],
-        tabs[3],'''
+        tabs[2],'''
 match_indent = true
 
 [[patches]]
