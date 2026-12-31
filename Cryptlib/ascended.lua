@@ -290,7 +290,7 @@ function Spectrallib.upgrade_ascended_hands(args)
 		local new_factor = Spectrallib.get_ascension_factor()
 		update_hand_text(
 			{ sound = "button", volume = 0.7, pitch = 0.9, delay = 0 },
-			{ level = number_format(to_big(G.GAME.sunlevel)), chips = "X"..number_format(new_factor), mult = "X"..number_format(new_factor)  }
+			{ level = G.GAME.sunlevel, chips = "X"..number_format(new_factor), mult = "X"..number_format(new_factor)  }
 		)
 		delay(2.6)
 
