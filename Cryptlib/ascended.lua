@@ -261,7 +261,7 @@ function Spectrallib.upgrade_ascended_hands(args)
 			handname = localize("slib_asc_hands"),
 			chips = "X"..number_format(old_factor),
 			mult = "X"..number_format(old_factor),
-			level = number_format(to_big(old_lv)),
+			level = old_lv,
 		})
 		delay(1.0)
 		G.E_MANAGER:add_event(Event({
